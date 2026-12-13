@@ -498,6 +498,31 @@ describe("timeline CLI rendering snapshots", () => {
     `);
   });
 
+  it("does not revive four pending steers after a manual stop and restart", () => {
+    const event = createTimelineEventFactory({ threadId: "thread-1" });
+    const timeline = renderActiveTimeline([
+      event.turnStarted({ turnId: "turn-1" }),
+      ...Array.from({ length: 4 }, (_, i) =>
+        event.clientTurnRequested({
+          target: { kind: "steer", expectedTurnId: "turn-1" },
+          text: `Old steer ${i}`,
+        }),
+      ),
+      event.systemThreadInterrupted({ reason: "manual-stop" }),
+      event.turnCompleted({ turnId: "turn-1", status: "interrupted" }),
+      event.turnStarted({ turnId: "turn-2" }),
+      event.clientTurnRequested({
+        target: { kind: "steer", expectedTurnId: "turn-2" },
+        text: "Live steer",
+      }),
+    ]);
+    expect(
+      timeline.pendingSteers.map((row) =>
+        row.kind === "conversation" ? row.text : null,
+      ),
+    ).toEqual(["Live steer"]);
+  });
+
   it("shows a rejected steer as failed instead of pending", () => {
     const event = createTimelineEventFactory({ threadId: "thread-1" });
     const request = event.clientTurnRequested({

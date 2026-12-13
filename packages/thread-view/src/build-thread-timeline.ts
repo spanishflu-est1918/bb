@@ -1001,8 +1001,16 @@ export function buildPendingSteerMessagesFromEvents(
   >();
   const unresolvedSteerRequestIds = new Set<string>();
   const unresolvedSteerRequestOrder: string[] = [];
+  let lastInterruptionSeq = -1;
   let explicitRejectionNeedsCompanionError = false;
   for (const { event, meta } of orderedEvents) {
+    if (event.type === "system/thread/interrupted") {
+      lastInterruptionSeq = meta.seq;
+      unresolvedSteerRequestIds.clear();
+      unresolvedSteerRequestOrder.length = 0;
+      explicitRejectionNeedsCompanionError = false;
+      continue;
+    }
     if (
       event.type === "client/turn/requested" &&
       (event.target.kind === "auto" || event.target.kind === "steer") &&
@@ -1091,6 +1099,7 @@ export function buildPendingSteerMessagesFromEvents(
       );
       continue;
     }
+    if (meta.seq <= lastInterruptionSeq) continue;
     const pendingSteers = parsePendingSteersFromClientRequest({
       acceptedClientRequest,
       decoded: event,
