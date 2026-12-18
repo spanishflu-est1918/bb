@@ -578,6 +578,9 @@ export function createMultiplayerPlugin(
       threadsPresence: ({ keys }) => presence.getManyThreadsPresence(keys),
       setAgentEnabled: ({ threadId, enabled, deviceToken, memberSlug }) => {
         const { member } = resolveCallerMember({ deviceToken, memberSlug });
+        const previous = store.getThreadSettings(threadId);
+        const wasEnabled = previous?.agentEnabled ?? true;
+        const pausedSince = previous?.updatedAt ?? 0;
         const updated = store.setAgentEnabled({
           threadId,
           enabled,
@@ -593,6 +596,34 @@ export function createMultiplayerPlugin(
           `thread-settings:${threadId}`,
           `presence:${threadId}`,
         ]);
+
+        if (!wasEnabled && enabled) {
+          const unreadOffline = store
+            .listChatMessages(threadId, 50)
+            .filter(
+              (msg) =>
+                msg.origin === "composer-agent-off" &&
+                msg.createdAt >= pausedSince,
+            );
+          if (unreadOffline.length > 0) {
+            void bb.threads
+              .send({
+                threadId,
+                input: [
+                  {
+                    type: "text",
+                    text: "Continue from the team's discussion above.",
+                  },
+                ],
+                mode: "auto",
+              })
+              .catch((error: unknown) => {
+                bb.logger.warn(
+                  `Failed to auto-wake thread ${threadId}: ${error instanceof Error ? error.message : String(error)}`,
+                );
+              });
+          }
+        }
 
         return updated;
       },
