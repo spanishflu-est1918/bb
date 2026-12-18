@@ -271,7 +271,7 @@ function MultiplayerPresenceHeaderRow({
   const connectionState = useRealtimeConnectionState();
 
   const { deviceToken, member, bound } = useBoundIdentity(pluginId);
-  useSyncMultiplayerRoleStyle(member.role);
+  useSyncMultiplayerRoleStyle(member.role, member.slug);
 
   const presenceQuery = experimental_useRpcQuery({
     contract: rpcContract,
@@ -539,7 +539,7 @@ function ComposerTypingAndAgentBanner() {
   const rpc = useRpc<typeof rpcContract>();
   const composer = useComposer();
   const { deviceToken, member } = useBoundIdentity(pluginId);
-  useSyncMultiplayerRoleStyle(member.role);
+  useSyncMultiplayerRoleStyle(member.role, member.slug);
 
   const threadId =
     composer.scope.kind === "thread" ? composer.scope.threadId : null;

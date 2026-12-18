@@ -578,9 +578,7 @@ export function createMultiplayerPlugin(
       threadsPresence: ({ keys }) => presence.getManyThreadsPresence(keys),
       setAgentEnabled: ({ threadId, enabled, deviceToken, memberSlug }) => {
         const { member } = resolveCallerMember({ deviceToken, memberSlug });
-        const previous = store.getThreadSettings(threadId);
-        const wasEnabled = previous?.agentEnabled ?? true;
-        const pausedSince = previous?.updatedAt ?? 0;
+        const wasEnabled = store.isAgentEnabled(threadId);
         const updated = store.setAgentEnabled({
           threadId,
           enabled,
@@ -600,28 +598,26 @@ export function createMultiplayerPlugin(
         if (!wasEnabled && enabled) {
           const unreadOffline = store
             .listChatMessages(threadId, 50)
-            .filter(
-              (msg) =>
-                msg.origin === "composer-agent-off" &&
-                msg.createdAt >= pausedSince,
-            );
+            .filter((msg) => msg.origin === "composer-agent-off");
           if (unreadOffline.length > 0) {
-            void bb.threads
-              .send({
-                threadId,
+            const baseUrl = bb.server.loopbackBaseUrl.replace(/\/+$/, "");
+            void fetch(`${baseUrl}/api/v1/threads/${encodeURIComponent(threadId)}/send`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                mode: "auto",
                 input: [
                   {
                     type: "text",
                     text: "Continue from the team's discussion above.",
                   },
                 ],
-                mode: "auto",
-              })
-              .catch((error: unknown) => {
-                bb.logger.warn(
-                  `Failed to auto-wake thread ${threadId}: ${error instanceof Error ? error.message : String(error)}`,
-                );
-              });
+              }),
+            }).catch((error: unknown) => {
+              bb.log.warn(
+                `Failed to auto-wake thread ${threadId}: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            });
           }
         }
 
