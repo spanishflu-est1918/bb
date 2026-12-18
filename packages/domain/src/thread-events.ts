@@ -60,6 +60,14 @@ export type ClientTurnLifecycleEventData = z.infer<
   typeof clientTurnLifecycleEventDataSchema
 >;
 
+export const chatMessageAuthorSchema = z.object({
+  name: z.string().min(1),
+  color: z.string().min(1).optional(),
+  slug: z.string().min(1).optional(),
+});
+
+export type ChatMessageAuthor = z.infer<typeof chatMessageAuthorSchema>;
+
 export const turnRequestEventDataSchema = z.object({
   direction: z.literal("outbound"),
   requestId: clientTurnRequestIdSchema,
@@ -76,6 +84,7 @@ export const turnRequestEventDataSchema = z.object({
   initiator: threadTurnInitiatorSchema,
   senderThreadId: z.string().nullable(),
   senderUserId: z.string().nullable().optional(),
+  author: chatMessageAuthorSchema.optional(),
   originPluginId: pluginIdSchema.optional(),
   systemMessageKind: systemMessageKindSchema.optional(),
   systemMessageSubject: systemMessageSubjectSchema.nullable().optional(),
@@ -231,14 +240,6 @@ export const systemThreadProvisioningEventDataSchema = z.object({
   environmentId: z.string().nullable(),
   entries: z.array(provisioningTranscriptEntrySchema),
 });
-
-export const chatMessageAuthorSchema = z.object({
-  name: z.string().min(1),
-  color: z.string().min(1).optional(),
-  slug: z.string().min(1).optional(),
-});
-
-export type ChatMessageAuthor = z.infer<typeof chatMessageAuthorSchema>;
 
 export const systemLegacyUserMessageEventDataSchema = z.object({
   text: z.string(),

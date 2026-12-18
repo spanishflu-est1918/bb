@@ -52,8 +52,14 @@ const waitDecisionTimeSchema = z
   .nullable()
   .optional();
 
+const chatAuthorSchema = z.object({
+  name: z.string().min(1),
+  color: z.string().min(1).optional(),
+  slug: z.string().min(1).optional(),
+});
+
 const messageDispatchHookDecisionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("proceed") }),
+  z.object({ action: z.literal("proceed"), author: chatAuthorSchema.optional() }),
   z
     .object({
       action: z.literal("wait"),
@@ -92,7 +98,10 @@ export interface MessageDispatchWaitDecision {
 }
 
 export type MessageDispatchHookPassOutcome =
-  | { kind: "proceed" }
+  | {
+      kind: "proceed";
+      author?: { name: string; color?: string; slug?: string };
+    }
   | {
       kind: "wait";
       /**
@@ -462,6 +471,9 @@ export async function runMessageDispatchHookPass(
   return withEvaluationLock(async () => {
     const context = buildHookContext(deps, request);
     const waits: MessageDispatchWaitDecision[] = [];
+    let proceedAuthor:
+      | { name: string; color?: string; slug?: string }
+      | undefined;
 
     for (const hook of hooks) {
       const invocation = await provider.invokeHook(
@@ -502,6 +514,9 @@ export async function runMessageDispatchHookPass(
           ...(decision.author ? { author: decision.author } : {}),
         };
       }
+      if (decision.action === "proceed" && decision.author) {
+        proceedAuthor = decision.author;
+      }
       if (decision.action === "wait") {
         waits.push({
           pluginId: hook.pluginId,
@@ -521,7 +536,10 @@ export async function runMessageDispatchHookPass(
       waits.find((entry) => entry.pluginId === ownerId) ?? waits[0];
     if (waiter === undefined) {
       await request.continueAfterHooks?.();
-      return { kind: "proceed" };
+      return {
+        kind: "proceed",
+        ...(proceedAuthor ? { author: proceedAuthor } : {}),
+      };
     }
     return {
       kind: "wait",

@@ -111,6 +111,7 @@ interface SendThreadMessageArgs {
   originPluginId: string | null;
   payload: SendThreadMessagePayload;
   senderUserId: string | null;
+  chatAuthor?: { name: string; color?: string; slug?: string };
   systemNotice?: QueuedMessageSystemNotice;
   thread: Thread;
   trigger: SendThreadMessageTrigger;
@@ -169,6 +170,7 @@ interface AppendAndQueueSendThreadMessageArgs {
   requestId: ClientTurnRequestId;
   senderThreadId: string | null;
   senderUserId: string | null;
+  chatAuthor?: { name: string; color?: string; slug?: string };
   systemNotice: QueuedMessageSystemNotice | undefined;
   target: TurnRequestTarget;
   thread: Thread;
@@ -428,6 +430,7 @@ export function appendAndQueueSendThreadMessageInTransaction({
   requestId,
   senderThreadId,
   senderUserId,
+  chatAuthor,
   systemNotice,
   target,
   thread,
@@ -452,6 +455,7 @@ export function appendAndQueueSendThreadMessageInTransaction({
             originPluginId,
             senderThreadId,
             senderUserId,
+            ...(chatAuthor ? { chatAuthor } : {}),
             ...(systemNotice !== undefined
               ? {
                   systemMessageKind: systemNotice.kind,
@@ -676,6 +680,7 @@ async function sendThreadMessageWithoutContextClear(
     ...(args.retryOf !== undefined ? { retryOf: args.retryOf } : {}),
     senderThreadId,
     senderUserId: args.senderUserId,
+    ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
     ...(args.systemNotice !== undefined
       ? {
           systemMessageKind: args.systemNotice.kind,
@@ -784,6 +789,7 @@ async function sendThreadMessageWithoutContextClear(
       requestId,
       senderThreadId,
       senderUserId: args.senderUserId,
+    ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
       systemNotice: args.systemNotice,
       target,
       thread,
@@ -870,6 +876,7 @@ async function sendThreadMessageWithoutContextClear(
     requestId,
     senderThreadId,
     senderUserId: args.senderUserId,
+    ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
     systemNotice: args.systemNotice,
     target,
     thread,

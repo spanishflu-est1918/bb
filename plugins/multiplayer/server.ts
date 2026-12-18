@@ -743,7 +743,14 @@ export function createMultiplayerPlugin(
         `presence:${ctx.thread.id}`,
       ]);
 
-      return { action: "proceed" };
+      return {
+        action: "proceed",
+        author: {
+          slug: resolved.member.slug,
+          name: resolved.member.name,
+          color: resolved.member.color,
+        },
+      } as unknown as { action: "proceed" };
     });
 
     // --- Dynamic Agent Context Contribution ---

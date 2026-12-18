@@ -721,6 +721,9 @@ async function runDispatchAttempt(
     }
   };
 
+  let proceedChatAuthor:
+    | { name: string; color?: string; slug?: string }
+    | undefined;
   if (!sendNow && hasMessageDispatchHooks()) {
     const outcome = await runMessageDispatchHookPass(deps, {
       thread,
@@ -752,6 +755,9 @@ async function runDispatchAttempt(
       pluginSubmission: args.pluginSubmission,
       continueAfterHooks: continueThroughCoreWaits,
     });
+    if (outcome.kind === "proceed" && outcome.author) {
+      proceedChatAuthor = outcome.author;
+    }
     if (outcome.kind === "chat_only") {
       const messageSequence = appendThreadEvent(
         deps,
@@ -908,6 +914,7 @@ async function runDispatchAttempt(
       originPluginId: args.originPluginId,
       payload: resolvedPayload,
       senderUserId: args.senderUserId,
+      ...(proceedChatAuthor ? { chatAuthor: proceedChatAuthor } : {}),
       thread,
       trigger: args.trigger,
       ...(systemNotice !== null ? { systemNotice } : {}),

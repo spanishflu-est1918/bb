@@ -91,6 +91,7 @@ interface ClientTurnRequestedEventArgs {
   requestMethod: "thread/start" | "turn/start";
   senderThreadId: string | null;
   senderUserId: string | null;
+  chatAuthor?: { name: string; color?: string; slug?: string };
   source: "spawn" | "tell";
   systemMessageKind?: SystemMessageKind;
   systemMessageSubject?: SystemMessageSubject | null;
@@ -213,6 +214,7 @@ function buildClientTurnRequestedEventData(
       : {}),
     senderThreadId: args.senderThreadId,
     senderUserId: args.senderUserId,
+    ...(args.chatAuthor ? { author: args.chatAuthor } : {}),
     ...(args.originPluginId !== null
       ? { originPluginId: args.originPluginId }
       : {}),

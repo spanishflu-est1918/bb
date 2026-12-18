@@ -338,6 +338,7 @@ function buildClientUserMessage({
     senderThreadId,
     systemMessageKind: decoded.systemMessageKind ?? "unlabeled",
     systemMessageSubject: decoded.systemMessageSubject ?? null,
+    ...(decoded.author ? { author: decoded.author } : {}),
     turnRequest,
     text: parsedInput.text,
     mentions: parsedInput.mentions,

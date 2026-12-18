@@ -87,26 +87,31 @@ function ensureMemberComposerStyleElement(): void {
   }
 }
 
-function useSyncMultiplayerRoleStyle(role: MemberProfile["role"]): void {
+function useSyncMultiplayerRoleStyle(
+  role: MemberProfile["role"],
+  slug: string,
+): void {
   useEffect(() => {
     if (typeof document === "undefined") return;
     activeRoleSyncMounts += 1;
     ensureMemberComposerStyleElement();
     document.documentElement.dataset.bbMpRole = role;
+    document.documentElement.dataset.bbMpSlug = slug;
 
     return () => {
       activeRoleSyncMounts = Math.max(0, activeRoleSyncMounts - 1);
       if (activeRoleSyncMounts === 0) {
         delete document.documentElement.dataset.bbMpRole;
+        delete document.documentElement.dataset.bbMpSlug;
       }
     };
-  }, [role]);
+  }, [role, slug]);
 }
 
 function MultiplayerRoleStyleOverlay() {
   const pluginId = experimental_usePluginId();
   const { member } = useBoundIdentity(pluginId);
-  useSyncMultiplayerRoleStyle(member.role);
+  useSyncMultiplayerRoleStyle(member.role, member.slug);
   return null;
 }
 

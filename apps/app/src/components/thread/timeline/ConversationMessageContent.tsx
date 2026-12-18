@@ -398,33 +398,78 @@ function UserConversationMessage({
   const mutePrefixLength = computeMutedPrefixLength(initiator, text);
   const messageText = text.trim();
   const requestLabel = turnRequestLabel(turnRequest);
+  const currentSlug =
+    typeof document !== "undefined"
+      ? document.documentElement.dataset.bbMpSlug
+      : undefined;
+  const isTeammate = Boolean(
+    author?.slug && currentSlug && author.slug !== currentSlug,
+  );
+  const authorInitials = author?.name
+    ? author.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("") || "?"
+    : "";
 
   return (
     <div className="w-full" data-message-column="">
-      <div className="group/message ml-auto flex w-fit max-w-[70%] flex-col items-end">
+      <div
+        className={`group/message flex w-fit max-w-[70%] flex-col ${
+          isTeammate ? "mr-auto items-start" : "ml-auto items-end"
+        }`}
+      >
         {author ? (
           <div
-            className="mb-1 flex items-center justify-end gap-1.5 text-xs"
+            className={`mb-1 flex items-center gap-1.5 text-xs ${
+              isTeammate ? "justify-start" : "justify-end"
+            }`}
             data-testid="user-message-author"
           >
-            <span
-              className="inline-block h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: author.color ?? "#64748b" }}
-              aria-hidden="true"
-            />
+            {isTeammate ? (
+              <span
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold text-white"
+                style={{ backgroundColor: author.color ?? "#64748b" }}
+                aria-hidden="true"
+              >
+                {authorInitials}
+              </span>
+            ) : (
+              <span
+                className="inline-block h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: author.color ?? "#64748b" }}
+                aria-hidden="true"
+              />
+            )}
             <span className="font-semibold text-foreground">{author.name}</span>
           </div>
         ) : null}
         {requestLabel ? (
-          <div className="mb-1 flex items-center justify-end gap-2">
+          <div
+            className={`mb-1 flex items-center gap-2 ${
+              isTeammate ? "justify-start" : "justify-end"
+            }`}
+          >
             <TurnRequestLabel
               turnRequest={turnRequest}
               icon="ArrowTurnForward"
             />
           </div>
         ) : null}
-        <div className="flex w-fit max-w-full flex-col items-end">
-          <div className="max-w-full rounded-xl border border-border-seam bg-surface-recessed px-4 py-2.5 text-sm leading-relaxed text-foreground">
+        <div
+          className={`flex w-fit max-w-full flex-col ${
+            isTeammate ? "items-start" : "items-end"
+          }`}
+        >
+          <div
+            className={`max-w-full rounded-xl border px-4 py-2.5 text-sm leading-relaxed text-foreground ${
+              isTeammate
+                ? "border-border/70 bg-muted/50"
+                : "border-border-seam bg-surface-recessed"
+            }`}
+          >
             {messageText ? (
               <CollapsibleMessageText
                 mentions={mentions}
@@ -437,7 +482,7 @@ function UserConversationMessage({
               <p className="text-muted-foreground">Sent attachments</p>
             )}
             <ConversationAttachments
-              align="end"
+              align={isTeammate ? "start" : "end"}
               filePaths={attachmentItems.filePaths}
               fileDetails={attachmentItems.fileDetails}
               imageItems={attachmentItems.imageItems}
@@ -446,7 +491,7 @@ function UserConversationMessage({
           </div>
           <MessageActionBar
             timestamp={timestamp}
-            alignment="end"
+            alignment={isTeammate ? "start" : "end"}
             mobileActionDisplay={mobileActionDisplay}
             actions={actions}
             metadata={actionMetadata}

@@ -643,7 +643,10 @@ export type PluginDispatchEnvironmentIntent =
  * a hook is a decision, never an owner or an author of the work.
  */
 export type MessageDispatchHookDecision =
-  | { action: "proceed" }
+  | {
+      action: "proceed";
+      author?: { name: string; color?: string; slug?: string };
+    }
   | { action: "wait"; reason: string; recheckAt?: number | null }
   | { action: "reject"; message: string }
   | {
