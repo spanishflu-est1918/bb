@@ -413,60 +413,99 @@ function UserConversationMessage({
         .map((part) => part[0]?.toUpperCase() ?? "")
         .join("") || "?"
     : "";
+  const formattedShortTime = new Date(timestamp).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  if (isTeammate && author) {
+    return (
+      <div
+        className="w-full"
+        data-message-column=""
+        data-mp-speaker={author.slug}
+      >
+        <div className="group/message mr-auto flex w-fit max-w-[75%] items-start gap-2.5">
+          <span
+            className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tracking-tight text-white shadow-xs ring-1 ring-white/15"
+            style={{ backgroundColor: author.color ?? "#64748b" }}
+            aria-hidden="true"
+          >
+            {authorInitials}
+          </span>
+          <div className="flex min-w-0 flex-col items-start">
+            <div
+              className="mb-1 flex items-baseline gap-2"
+              data-testid="user-message-author"
+            >
+              <span className="text-xs font-semibold text-foreground">
+                {author.name}
+              </span>
+              <span className="text-[11px] text-muted-foreground/70">
+                {formattedShortTime}
+              </span>
+            </div>
+            {requestLabel ? (
+              <div className="mb-1 flex items-center justify-start gap-2">
+                <TurnRequestLabel
+                  turnRequest={turnRequest}
+                  icon="ArrowTurnForward"
+                />
+              </div>
+            ) : null}
+            <div className="max-w-full rounded-2xl rounded-tl-sm border border-border/60 bg-card/90 px-3.5 py-2.5 text-sm leading-relaxed text-foreground shadow-xs">
+              {messageText ? (
+                <CollapsibleMessageText
+                  mentions={mentions}
+                  resolveMentionLink={resolveMentionLink}
+                  linkRouting={linkRouting}
+                  text={text}
+                  mutePrefixLength={mutePrefixLength || undefined}
+                />
+              ) : (
+                <p className="text-muted-foreground">Sent attachments</p>
+              )}
+              <ConversationAttachments
+                align="start"
+                filePaths={attachmentItems.filePaths}
+                fileDetails={attachmentItems.fileDetails}
+                imageItems={attachmentItems.imageItems}
+                projectId={projectId}
+              />
+            </div>
+            <MessageActionBar
+              timestamp={timestamp}
+              alignment="start"
+              mobileActionDisplay={mobileActionDisplay}
+              actions={actions}
+              metadata={actionMetadata}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="w-full" data-message-column="">
-      <div
-        className={`group/message flex w-fit max-w-[70%] flex-col ${
-          isTeammate ? "mr-auto items-start" : "ml-auto items-end"
-        }`}
-      >
-        {author ? (
-          <div
-            className={`mb-1 flex items-center gap-1.5 text-xs ${
-              isTeammate ? "justify-start" : "justify-end"
-            }`}
-            data-testid="user-message-author"
-          >
-            {isTeammate ? (
-              <span
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-semibold text-white"
-                style={{ backgroundColor: author.color ?? "#64748b" }}
-                aria-hidden="true"
-              >
-                {authorInitials}
-              </span>
-            ) : (
-              <span
-                className="inline-block h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: author.color ?? "#64748b" }}
-                aria-hidden="true"
-              />
-            )}
-            <span className="font-semibold text-foreground">{author.name}</span>
-          </div>
-        ) : null}
+    <div
+      className="w-full"
+      data-message-column=""
+      data-mp-speaker={author?.slug}
+    >
+      <div className="group/message ml-auto flex w-fit max-w-[70%] flex-col items-end">
         {requestLabel ? (
-          <div
-            className={`mb-1 flex items-center gap-2 ${
-              isTeammate ? "justify-start" : "justify-end"
-            }`}
-          >
+          <div className="mb-1 flex items-center justify-end gap-2">
             <TurnRequestLabel
               turnRequest={turnRequest}
               icon="ArrowTurnForward"
             />
           </div>
         ) : null}
-        <div
-          className={`flex w-fit max-w-full flex-col ${
-            isTeammate ? "items-start" : "items-end"
-          }`}
-        >
+        <div className="flex w-fit max-w-full flex-col items-end">
           <div
-            className={`max-w-full rounded-xl border px-4 py-2.5 text-sm leading-relaxed text-foreground ${
-              isTeammate
-                ? "border-border/70 bg-muted/50"
+            className={`max-w-full rounded-2xl rounded-tr-sm border px-3.5 py-2.5 text-sm leading-relaxed text-foreground ${
+              author
+                ? "border-primary/25 bg-primary/15"
                 : "border-border-seam bg-surface-recessed"
             }`}
           >
@@ -482,7 +521,7 @@ function UserConversationMessage({
               <p className="text-muted-foreground">Sent attachments</p>
             )}
             <ConversationAttachments
-              align={isTeammate ? "start" : "end"}
+              align="end"
               filePaths={attachmentItems.filePaths}
               fileDetails={attachmentItems.fileDetails}
               imageItems={attachmentItems.imageItems}
@@ -491,7 +530,7 @@ function UserConversationMessage({
           </div>
           <MessageActionBar
             timestamp={timestamp}
-            alignment={isTeammate ? "start" : "end"}
+            alignment="end"
             mobileActionDisplay={mobileActionDisplay}
             actions={actions}
             metadata={actionMetadata}
