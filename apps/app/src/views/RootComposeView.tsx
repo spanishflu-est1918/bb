@@ -34,6 +34,7 @@ import {
   NewThreadComposer,
   type NewThreadComposerState,
 } from "@/components/promptbox/NewThreadComposer";
+import { NewThreadModelPresets } from "@/components/promptbox/NewThreadModelPresets";
 import {
   ProviderCliBanner,
   providerCliBlockedReason,
@@ -505,6 +506,10 @@ function RootComposeSurface({
     projectHostId: rootProjectHostId,
     panelThreadId: rootPanelThreadId,
     selectedProviderId,
+    selectedModel,
+    reasoningLevel,
+    providerOptions,
+    setProviderModelReasoning,
     promptDraft,
     focusPromptBox,
     pluginComposerHost: sharedPluginComposerHost,
@@ -1528,6 +1533,14 @@ function RootComposeSurface({
                 }}
               >
                 {promptBox}
+                <NewThreadModelPresets
+                  selectedProviderId={selectedProviderId}
+                  selectedModel={selectedModel}
+                  reasoningLevel={reasoningLevel}
+                  providerOptions={providerOptions}
+                  disabled={isSubmitting}
+                  onSelect={setProviderModelReasoning}
+                />
               </RootComposeSecondaryContent>
             </AppNavigationSurfaceProvider>
           </UrlOpenRoutingProvider>

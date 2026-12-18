@@ -17,6 +17,7 @@ import {
   SERVER_PLACED_THREAD_ENVIRONMENT,
 } from "./server-placed-provider";
 import { Button } from "@bb/shared-ui/button";
+import type { ProviderPickerOption } from "@/components/pickers/model-brand-prefix";
 import { recordTelemetryEvent } from "@/components/onboarding/onboarding-telemetry";
 import { operationFailureReason } from "@/components/onboarding/operation-failure-reason";
 import { getSettingsTargetPath } from "@/components/settings/settings-sections";
@@ -249,6 +250,9 @@ export interface NewThreadComposerState {
   projectHostId: string | null;
   panelThreadId: string | null;
   selectedProviderId: string;
+  selectedModel: string;
+  reasoningLevel: ReasoningLevel;
+  providerOptions: readonly ProviderPickerOption[];
   promptDraft: PromptDraftController;
   focusPromptBox: () => void;
   pluginComposerHost: PluginComposerHost;
@@ -2517,6 +2521,9 @@ export function NewThreadComposer({
         projectHostId,
         panelThreadId,
         selectedProviderId,
+        selectedModel,
+        reasoningLevel,
+        providerOptions,
         promptDraft,
         focusPromptBox,
         pluginComposerHost,
