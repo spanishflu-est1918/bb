@@ -71,6 +71,10 @@ const messageDispatchHookDecisionSchema = z.discriminatedUnion("action", [
       },
     ),
   z.object({ action: z.literal("reject"), message: z.string().min(1) }),
+  z.object({
+    action: z.literal("chat_only"),
+    text: z.string().min(1).optional(),
+  }),
 ]);
 
 export interface MessageDispatchWaitDecision {
@@ -94,6 +98,11 @@ export type MessageDispatchHookPassOutcome =
        */
       waiter: MessageDispatchWaitDecision;
       additionalWaiters: readonly MessageDispatchWaitDecision[];
+    }
+  | {
+      kind: "chat_only";
+      pluginId: string;
+      text: string;
     };
 
 export interface MessageDispatchHookPassRequest {
@@ -476,6 +485,13 @@ export async function runMessageDispatchHookPass(
       const decision = parsed.data;
       if (decision.action === "reject") {
         throw dispatchRejection(hook.pluginId, decision.message);
+      }
+      if (decision.action === "chat_only") {
+        return {
+          kind: "chat_only",
+          pluginId: hook.pluginId,
+          text: decision.text ?? context.input.text,
+        };
       }
       if (decision.action === "wait") {
         waits.push({

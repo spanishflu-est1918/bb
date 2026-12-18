@@ -1895,3 +1895,60 @@ describe("a wait decision's re-ask time", () => {
     });
   });
 });
+
+describe("message.dispatch chat_only decision", () => {
+  it("appends system/manager/user_message, broadcasts to subscribers, and starts zero turns", async () => {
+    await withTestHarness(async (harness) => {
+      installHooks({
+        "thread.delete_finalize": [],
+        "message.dispatch": [
+          {
+            pluginId: "multiplayer",
+            handler: (ctx) => ({
+              action: "chat_only",
+              text: `[Hank]: ${ctx.input.text}`,
+            }),
+          },
+        ],
+      });
+      const { thread } = seedRunnableThread(harness, {
+        hostId: "host-chat-only",
+        status: "idle",
+      });
+      const turnsBefore = turnRequests(harness, thread.id).length;
+      const notifySpy = vi.spyOn(harness.deps.hub, "notifyThread");
+
+      const result = await acceptThreadSendRequest(harness.deps, {
+        senderUserId: null,
+        payload: { input: textInput("hey Gorka"), mode: "auto" },
+        thread,
+      });
+
+      expect(result.delivery).toBe("sent");
+      if (result.delivery !== "sent") {
+        throw new Error(`Expected sent, got ${result.delivery}`);
+      }
+      expect(result.messageSequence).toBeTypeOf("number");
+      expect(turnRequests(harness, thread.id)).toHaveLength(turnsBefore);
+      expect(queuedRows(harness, thread.id)).toEqual([]);
+
+      const events = listEvents(harness.db, { threadId: thread.id });
+      const userMessageEvents = events.filter(
+        (event) => event.type === "system/manager/user_message",
+      );
+      expect(userMessageEvents).toHaveLength(1);
+      expect(userMessageEvents[0]?.sequence).toBe(result.messageSequence);
+      expect(JSON.parse(userMessageEvents[0]!.data)).toEqual({
+        text: "[Hank]: hey Gorka",
+      });
+      expect(notifySpy).toHaveBeenCalledWith(
+        thread.id,
+        expect.arrayContaining(["events-appended"]),
+        expect.objectContaining({
+          eventTypes: ["system/manager/user_message"],
+          timelineSequence: result.messageSequence,
+        }),
+      );
+    });
+  });
+});

@@ -73,6 +73,7 @@ import {
 } from "./server-placed-thread.js";
 import { buildExecutionOptions } from "./thread-commands.js";
 import {
+  appendThreadEvent,
   getActiveTurnId,
   isActiveTurnMainRunIdle,
   isManualCompactionActive,
@@ -751,6 +752,30 @@ async function runDispatchAttempt(
       pluginSubmission: args.pluginSubmission,
       continueAfterHooks: continueThroughCoreWaits,
     });
+    if (outcome.kind === "chat_only") {
+      const messageSequence = appendThreadEvent(
+        deps,
+        {
+          threadId: thread.id,
+          type: "system/manager/user_message",
+          scope: { kind: "thread" },
+          data: { text: outcome.text },
+        },
+        claimed !== null
+          ? ({ tx }) => {
+              consumeClaimedRows(
+                claimed,
+                thread.id,
+                respectManualStopPause,
+              )({ tx });
+            }
+          : undefined,
+      );
+      if (claimed !== null) {
+        settleQueueRowDispatched({ rows: claimed });
+      }
+      return { kind: "dispatched", messageSequence };
+    }
     if (outcome.kind === "wait") {
       if (claimed !== null) {
         noteDispatchRequeued(thread.id, outcome.waiter.pluginId);

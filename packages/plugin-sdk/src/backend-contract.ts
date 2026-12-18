@@ -645,7 +645,8 @@ export type PluginDispatchEnvironmentIntent =
 export type MessageDispatchHookDecision =
   | { action: "proceed" }
   | { action: "wait"; reason: string; recheckAt?: number | null }
-  | { action: "reject"; message: string };
+  | { action: "reject"; message: string }
+  | { action: "chat_only"; text?: string };
 
 /**
  * The execution tuple as core resolved it before this hook ran. `model` and
