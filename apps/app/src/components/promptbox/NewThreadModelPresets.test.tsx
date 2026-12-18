@@ -15,12 +15,12 @@ const MOCK_PROVIDERS = [
 ];
 
 describe("NewThreadModelPresets", () => {
-  it("routes Neon, Opus, Astra, and Retard to their default models and reasoning levels", () => {
+  it("routes Neon, Opus, and Retard to their default models and reasoning levels", () => {
     const onSelect = vi.fn();
     render(
       <NewThreadModelPresets
         selectedProviderId="codex"
-        selectedModel="gpt-6.3-astra"
+        selectedModel="gpt-6.2-astra"
         reasoningLevel="medium"
         providerOptions={MOCK_PROVIDERS}
         onSelect={onSelect}
@@ -49,7 +49,7 @@ describe("NewThreadModelPresets", () => {
     });
   });
 
-  it("defaults Astra to GPT-6.3-Astra Persistent when switching from another model", () => {
+  it("defaults Astra to GPT-6.2-Astra Medium when switching from another model", () => {
     const onSelect = vi.fn();
     render(
       <NewThreadModelPresets
@@ -71,10 +71,86 @@ describe("NewThreadModelPresets", () => {
     fireEvent.click(screen.getByTestId("model-preset-select-astra"));
     expect(onSelect).toHaveBeenLastCalledWith({
       providerId: "codex",
-      model: "gpt-6.3-astra",
-      reasoningLevel: "persistent",
+      model: "gpt-6.2-astra",
+      reasoningLevel: "medium",
     });
   });
+
+  it.each([
+    {
+      model: "gpt-6.2-astra",
+      mode: "all-rounder",
+      role: "All-rounder",
+      effort: "xhigh",
+      efforts: ["low", "medium", "high", "xhigh"],
+      other: "long-horizon",
+      nextModel: "gpt-6.3-astra",
+      nextEffort: "persistent",
+    },
+    {
+      model: "gpt-6.3-astra",
+      mode: "long-horizon",
+      role: "Long-horizon",
+      effort: "ultra",
+      efforts: ["high", "max", "ultra", "persistent"],
+      other: "all-rounder",
+      nextModel: "gpt-6.2-astra",
+      nextEffort: "medium",
+    },
+  ] as const)(
+    "preserves $model effort and switches modes on desktop and mobile",
+    ({ model, mode, role, effort, efforts, other, nextModel, nextEffort }) => {
+      const onSelect = vi.fn();
+      const { container } = render(
+        <NewThreadModelPresets
+          selectedProviderId="codex"
+          selectedModel={model}
+          reasoningLevel={effort}
+          providerOptions={MOCK_PROVIDERS}
+          onSelect={onSelect}
+        />,
+      );
+      expect(container.querySelectorAll("button button")).toHaveLength(0);
+      expect(screen.getByTestId("model-preset-card-astra").dataset.active).toBe(
+        "true",
+      );
+      const card = screen.getByTestId("model-preset-select-astra");
+      expect(card.textContent).toContain(role);
+      fireEvent.click(card);
+      const selection = { providerId: "codex", model, reasoningLevel: effort };
+      expect(onSelect).toHaveBeenLastCalledWith(selection);
+      for (const prefix of ["model-preset-", "model-preset-mobile-"]) {
+        const current = screen.getByTestId(`${prefix}mode-astra-${mode}`);
+        expect(current.getAttribute("aria-pressed")).toBe("true");
+        fireEvent.click(current);
+        expect(onSelect).toHaveBeenLastCalledWith(selection);
+        const effortPrefix = `${prefix}effort-astra-`;
+        expect(
+          Array.from(
+            container.querySelectorAll(`[data-testid^="${effortPrefix}"]`),
+            (button) => button.getAttribute("data-testid"),
+          ),
+        ).toEqual(efforts.map((value) => effortPrefix + value));
+        expect(
+          screen
+            .getByTestId(effortPrefix + effort)
+            .getAttribute("aria-pressed"),
+        ).toBe("true");
+        fireEvent.click(screen.getByTestId(effortPrefix + "high"));
+        expect(onSelect).toHaveBeenLastCalledWith({
+          ...selection,
+          reasoningLevel: "high",
+        });
+        fireEvent.click(screen.getByTestId(`${prefix}mode-astra-${other}`));
+        expect(onSelect).toHaveBeenLastCalledWith({
+          providerId: "codex",
+          model: nextModel,
+          reasoningLevel: nextEffort,
+        });
+      }
+      expect(onSelect).toHaveBeenCalledTimes(7);
+    },
+  );
 
   it("supports one-click subtoggle effort overrides on every preset", () => {
     const onSelect = vi.fn();
@@ -102,11 +178,11 @@ describe("NewThreadModelPresets", () => {
       reasoningLevel: "max",
     });
 
-    fireEvent.click(screen.getByTestId("model-preset-effort-astra-persistent"));
+    fireEvent.click(screen.getByTestId("model-preset-effort-astra-xhigh"));
     expect(onSelect).toHaveBeenLastCalledWith({
       providerId: "codex",
-      model: "gpt-6.3-astra",
-      reasoningLevel: "persistent",
+      model: "gpt-6.2-astra",
+      reasoningLevel: "xhigh",
     });
 
     fireEvent.click(screen.getByTestId("model-preset-effort-retard-low"));

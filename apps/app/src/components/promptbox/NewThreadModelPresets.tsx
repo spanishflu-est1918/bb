@@ -9,17 +9,40 @@ export interface ModelPresetEffortOption {
   readonly title: string;
 }
 
-export interface NewThreadModelPreset {
-  readonly id: "neon" | "opus" | "astra" | "retard";
-  readonly name: string;
+interface PresetModel {
   readonly role: string;
   readonly description: string;
   readonly modelTag: string;
-  readonly providerId: string;
   readonly model: string;
   readonly defaultReasoning: ReasoningLevel;
   readonly efforts: readonly ModelPresetEffortOption[];
 }
+
+export interface NewThreadModelPresetMode extends PresetModel {
+  readonly id: "all-rounder" | "long-horizon";
+  readonly label: string;
+}
+
+export interface NewThreadModelPreset extends PresetModel {
+  readonly id: "neon" | "opus" | "astra" | "retard";
+  readonly name: string;
+  readonly providerId: string;
+  readonly modes?: readonly NewThreadModelPresetMode[];
+}
+
+const astraDefault: PresetModel = {
+  role: "All-rounder",
+  description: "Fast everyday coding & tasks",
+  modelTag: "Astra 6.2",
+  model: "gpt-6.2-astra",
+  defaultReasoning: "medium",
+  efforts: [
+    { value: "low", label: "Low", title: "Low reasoning" },
+    { value: "medium", label: "Med", title: "Medium reasoning (default)" },
+    { value: "high", label: "High", title: "High reasoning" },
+    { value: "xhigh", label: "Extra", title: "Extra high reasoning" },
+  ],
+};
 
 export const PRIMARY_MODEL_PRESETS: readonly NewThreadModelPreset[] = [
   {
@@ -57,20 +80,28 @@ export const PRIMARY_MODEL_PRESETS: readonly NewThreadModelPreset[] = [
   {
     id: "astra",
     name: "Astra",
-    role: "All-rounder",
-    description: "Pretty great at everything",
-    modelTag: "Astra 6.3",
     providerId: "codex",
-    model: "gpt-6.3-astra",
-    defaultReasoning: "persistent",
-    efforts: [
-      { value: "medium", label: "Med", title: "Medium reasoning" },
-      { value: "high", label: "High", title: "High reasoning" },
-      { value: "max", label: "Max", title: "Maximum reasoning" },
+    ...astraDefault,
+    modes: [
+      { id: "all-rounder", label: astraDefault.role, ...astraDefault },
       {
-        value: "persistent",
-        label: "Persist",
-        title: "Persistent mode (default)",
+        id: "long-horizon",
+        label: "Long-horizon",
+        role: "Long-horizon",
+        description: "Deep autonomous multi-step work",
+        modelTag: "Astra 6.3",
+        model: "gpt-6.3-astra",
+        defaultReasoning: "persistent",
+        efforts: [
+          { value: "high", label: "High", title: "High reasoning" },
+          { value: "max", label: "Max", title: "Maximum reasoning" },
+          { value: "ultra", label: "Ultra", title: "Ultra reasoning" },
+          {
+            value: "persistent",
+            label: "Persist",
+            title: "Persistent mode (default)",
+          },
+        ],
       },
     ],
   },
@@ -111,8 +142,24 @@ function isPresetActive(
   selectedModel: string,
 ): boolean {
   return (
-    selectedProviderId === preset.providerId && selectedModel === preset.model
+    selectedProviderId === preset.providerId &&
+    (selectedModel === preset.model ||
+      preset.modes?.some((mode) => mode.model === selectedModel) === true)
   );
+}
+
+function resolvePresetMode(
+  preset: NewThreadModelPreset,
+  selectedProviderId: string,
+  selectedModel: string,
+) {
+  if (selectedProviderId === preset.providerId) {
+    return (
+      preset.modes?.find((mode) => mode.model === selectedModel) ??
+      preset.modes?.[0]
+    );
+  }
+  return preset.modes?.[0];
 }
 
 export const NewThreadModelPresets = memo(function NewThreadModelPresets({
@@ -141,6 +188,62 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
   const retardUnavailable = hasKnownProviders && retardProvider === undefined;
   const RetardIcon = retardProvider?.icon;
 
+  function renderModes(
+    preset: NewThreadModelPreset,
+    effective: PresetModel,
+    mobile = false,
+  ) {
+    if (!preset.modes) return null;
+    return (
+      <div
+        role="group"
+        aria-label={`${preset.name} mode`}
+        className={
+          mobile
+            ? "flex items-center gap-3 text-2xs"
+            : "mt-0.5 flex h-[2.4em] items-center gap-3 text-[11px] max-sm:hidden"
+        }
+      >
+        {preset.modes.map((mode) => {
+          const current = mode.model === effective.model;
+          return (
+            <button
+              key={mode.id}
+              type="button"
+              disabled={
+                disabled ||
+                (hasKnownProviders && !providersById.has(preset.providerId))
+              }
+              aria-pressed={current}
+              title={mode.description}
+              data-testid={`model-preset-${mobile ? "mobile-" : ""}mode-${preset.id}-${mode.id}`}
+              className={cn(
+                "whitespace-nowrap font-medium transition-colors",
+                current
+                  ? "text-foreground underline decoration-1 underline-offset-4"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelect({
+                  providerId: preset.providerId,
+                  model: mode.model,
+                  reasoningLevel:
+                    selectedProviderId === preset.providerId &&
+                    selectedModel === mode.model
+                      ? reasoningLevel
+                      : mode.defaultReasoning,
+                });
+              }}
+            >
+              {mode.label}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div
       data-testid="new-thread-model-presets"
@@ -163,9 +266,12 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
           const unavailable = hasKnownProviders && provider === undefined;
           const cardDisabled = disabled || unavailable;
           const ProviderIcon = provider?.icon;
+          const effective =
+            resolvePresetMode(preset, selectedProviderId, selectedModel) ??
+            preset;
           const displayedEffort = active
             ? reasoningLevel
-            : preset.defaultReasoning;
+            : effective.defaultReasoning;
 
           return (
             <div
@@ -187,16 +293,16 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
                 data-testid={`model-preset-select-${preset.id}`}
                 title={
                   unavailable
-                    ? `${preset.modelTag} provider is not available`
-                    : `Use ${preset.modelTag} (${preset.defaultReasoning})`
+                    ? `${effective.modelTag} provider is not available`
+                    : `Use ${effective.modelTag} (${effective.defaultReasoning})`
                 }
                 onClick={() => {
                   onSelect({
                     providerId: preset.providerId,
-                    model: preset.model,
+                    model: effective.model,
                     reasoningLevel: active
                       ? reasoningLevel
-                      : preset.defaultReasoning,
+                      : effective.defaultReasoning,
                   });
                 }}
                 className="flex flex-1 flex-col items-start text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-lg"
@@ -225,7 +331,7 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
                     )}
                   >
                     <span className="truncate max-sm:hidden">
-                      {preset.modelTag}
+                      {effective.modelTag}
                     </span>
                     <span
                       aria-hidden="true"
@@ -247,24 +353,27 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
                       active ? "text-foreground/85" : "text-muted-foreground",
                     )}
                   >
-                    {preset.role}
+                    {effective.role}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 min-h-[2.4em] text-[11px] leading-snug text-muted-foreground/85 max-sm:hidden">
-                    {preset.description}
-                  </span>
+                  {!preset.modes && (
+                    <span className="mt-0.5 line-clamp-2 min-h-[2.4em] text-[11px] leading-snug text-muted-foreground/85 max-sm:hidden">
+                      {preset.description}
+                    </span>
+                  )}
                 </div>
               </button>
+              {renderModes(preset, effective)}
 
               <div
                 role="group"
                 aria-label={`${preset.name} reasoning level`}
                 className="mt-3 grid grid-flow-col auto-cols-fr gap-0.5 rounded-lg border border-border/60 bg-background/70 p-0.5 max-sm:hidden"
               >
-                {preset.efforts.map((effort) => {
+                {effective.efforts.map((effort) => {
                   const effortSelected =
                     active && displayedEffort === effort.value;
                   const isDefaultPreview =
-                    !active && preset.defaultReasoning === effort.value;
+                    !active && effective.defaultReasoning === effort.value;
 
                   return (
                     <button
@@ -278,7 +387,7 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
                         event.stopPropagation();
                         onSelect({
                           providerId: preset.providerId,
-                          model: preset.model,
+                          model: effective.model,
                           reasoningLevel: effort.value,
                         });
                       }}
@@ -306,43 +415,65 @@ export const NewThreadModelPresets = memo(function NewThreadModelPresets({
           isPresetActive(preset, selectedProviderId, selectedModel),
         );
         if (!activePrimary) return null;
+        const effective =
+          resolvePresetMode(activePrimary, selectedProviderId, selectedModel) ??
+          activePrimary;
         return (
           <div
             role="group"
             aria-label={`${activePrimary.name} reasoning level`}
-            className="mt-2 hidden items-center justify-between gap-2 rounded-xl border border-border/60 bg-card/40 px-3 py-1.5 max-sm:flex"
+            className={cn(
+              "mt-2 hidden rounded-xl border border-border/60 bg-card/40 px-3 py-1.5 max-sm:flex",
+              activePrimary.modes && "flex-col gap-1.5",
+            )}
           >
-            <span className="text-[11px] font-medium text-muted-foreground">
-              {activePrimary.name} effort
-            </span>
-            <div className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/70 p-0.5">
-              {activePrimary.efforts.map((effort) => {
-                const effortSelected = reasoningLevel === effort.value;
-                return (
-                  <button
-                    key={effort.value}
-                    type="button"
-                    disabled={disabled}
-                    title={effort.title}
-                    aria-pressed={effortSelected}
-                    onClick={() => {
-                      onSelect({
-                        providerId: activePrimary.providerId,
-                        model: activePrimary.model,
-                        reasoningLevel: effort.value,
-                      });
-                    }}
-                    className={cn(
-                      "rounded-md px-2 py-1 text-[11px] font-medium leading-none transition-colors",
-                      effortSelected
-                        ? "bg-foreground text-background shadow-xs"
-                        : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
-                    )}
-                  >
-                    {effort.label}
-                  </button>
-                );
-              })}
+            {activePrimary.modes && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-2xs font-medium text-muted-foreground">
+                  {activePrimary.name} mode
+                </span>
+                {renderModes(activePrimary, effective, true)}
+              </div>
+            )}
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {activePrimary.name} effort
+              </span>
+              <div className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/70 p-0.5">
+                {effective.efforts.map((effort) => {
+                  const effortSelected = reasoningLevel === effort.value;
+                  return (
+                    <button
+                      key={effort.value}
+                      type="button"
+                      disabled={
+                        disabled ||
+                        (activePrimary.modes !== undefined &&
+                          hasKnownProviders &&
+                          !providersById.has(activePrimary.providerId))
+                      }
+                      data-testid={`model-preset-mobile-effort-${activePrimary.id}-${effort.value}`}
+                      title={effort.title}
+                      aria-pressed={effortSelected}
+                      onClick={() => {
+                        onSelect({
+                          providerId: activePrimary.providerId,
+                          model: effective.model,
+                          reasoningLevel: effort.value,
+                        });
+                      }}
+                      className={cn(
+                        "rounded-md px-2 py-1 text-[11px] font-medium leading-none transition-colors",
+                        effortSelected
+                          ? "bg-foreground text-background shadow-xs"
+                          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                      )}
+                    >
+                      {effort.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         );
