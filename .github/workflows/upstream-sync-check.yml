@@ -1,0 +1,44 @@
+name: Upstream Sync Check
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  upstream-rebase-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream get-bb/bb main and test rebase
+        run: |
+          git config user.name "upstream-sync-check"
+          git config user.email "upstream-sync-check@users.noreply.github.com"
+          git fetch https://github.com/get-bb/bb.git main:refs/remotes/upstream/main
+          git rebase refs/remotes/upstream/main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.26.0"
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run chat_only dispatch hook server tests
+        run: pnpm exec turbo run test --filter=@bb/server -- test/threads/dispatch-hooks.test.ts
+
+      - name: Typecheck multiplayer plugin
+        working-directory: plugins/multiplayer
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
