@@ -401,7 +401,24 @@ export function createMultiplayerPlugin(
       "/join",
       (c) => {
         const token = c.req.query("token") ?? "";
-        const deviceLabel = describeUserAgent(c.req.header("user-agent"));
+        const ua = c.req.header("user-agent") ?? "";
+        const isLinkPreviewBot =
+          /facebookexternalhit|WhatsApp|Slackbot|TelegramBot|Twitterbot|Discordbot|LinkedInBot|Applebot|LinkPresentation|CFNetwork|Preview|bot\b|crawler|spider/i.test(
+            ua,
+          );
+        if (isLinkPreviewBot) {
+          return new Response(
+            "<!doctype html><html><head><meta charset='utf-8'><title>BB Multiplayer Invite</title><meta property='og:title' content='Join BB Multiplayer'></head><body>Open this link in your browser to join.</body></html>",
+            {
+              status: 200,
+              headers: {
+                "content-type": "text/html; charset=utf-8",
+                "cache-control": "no-store",
+              },
+            },
+          );
+        }
+        const deviceLabel = describeUserAgent(ua);
         const redeemed = store.redeemInvite({
           token,
           deviceLabel,
