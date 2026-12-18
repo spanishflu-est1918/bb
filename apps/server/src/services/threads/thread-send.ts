@@ -522,6 +522,64 @@ export function recordSentTurnRequestInTransaction(
   return outcome;
 }
 
+export function buildMultiplayerProviderInput(
+  db: DbConnection,
+  threadId: string,
+  input: PromptInput[],
+  chatAuthor?: { name: string; color?: string; slug?: string },
+): PromptInput[] {
+  const rows = db.$client
+    .prepare(
+      `SELECT data FROM events
+       WHERE thread_id = ?
+         AND type = 'system/manager/user_message'
+         AND sequence > COALESCE(
+           (SELECT MAX(sequence) FROM events
+            WHERE thread_id = ? AND type IN ('turn/started', 'turn/completed')),
+           0
+         )
+       ORDER BY sequence ASC`,
+    )
+    .all(threadId, threadId) as Array<{ data: string }>;
+
+  const offlineLines: string[] = [];
+  for (const row of rows) {
+    try {
+      const parsed = JSON.parse(row.data) as {
+        text?: string;
+        author?: { name?: string };
+      };
+      if (parsed.author?.name && parsed.text) {
+        offlineLines.push(`- ${parsed.author.name}: ${parsed.text}`);
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  if (offlineLines.length === 0 && !chatAuthor) {
+    return input;
+  }
+
+  const sections: string[] = [];
+  if (offlineLines.length > 0) {
+    sections.push(
+      `[Recent messages in this thread while Agent was OFF:]\n${offlineLines.join("\n")}`,
+    );
+  }
+  if (chatAuthor?.name) {
+    sections.push(`[Current message from ${chatAuthor.name}:]`);
+  }
+  const prefix = `${sections.join("\n\n")}\n`;
+  if (input.length > 0 && input[0]?.type === "text") {
+    return [
+      { ...input[0], text: `${prefix}${input[0].text}` },
+      ...input.slice(1),
+    ];
+  }
+  return [{ type: "text", text: prefix }, ...input];
+}
+
 export async function sendThreadMessage(
   deps: LoggedPendingInteractionWorkSessionDeps,
   args: SendThreadMessageArgs,
@@ -721,10 +779,17 @@ async function sendThreadMessageWithoutContextClear(
 
   const requestId = createClientTurnRequestId();
 
+  const providerInput = buildMultiplayerProviderInput(
+    deps.db,
+    thread.id,
+    input,
+    args.chatAuthor,
+  );
+
   if (mode === "start") {
     const commandArgs = {
       thread,
-      input,
+      input: providerInput,
       ...(inputGroups !== undefined ? { inputGroups } : {}),
       requestId,
       execution,

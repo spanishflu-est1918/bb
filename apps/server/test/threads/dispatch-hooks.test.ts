@@ -1953,4 +1953,83 @@ describe("message.dispatch chat_only decision", () => {
       );
     });
   });
+
+  it("injects Agent-OFF chat_only messages into providerInput on the next proceed turn without mutating the visible user bubble", async () => {
+    await withTestHarness(async (harness) => {
+      let agentEnabled = false;
+      installHooks({
+        "thread.delete_finalize": [],
+        "message.dispatch": [
+          {
+            pluginId: "multiplayer",
+            handler: (ctx) => {
+              if (!agentEnabled) {
+                return {
+                  action: "chat_only",
+                  text: ctx.input.text,
+                  author: { slug: "hank", name: "Hank", color: "#10b981" },
+                };
+              }
+              return {
+                action: "proceed",
+                author: { slug: "gorka", name: "Gorka", color: "#6366f1" },
+              };
+            },
+          },
+        ],
+      });
+      const { thread } = seedRunnableThread(harness, {
+        hostId: "host-chat-only-context",
+        status: "idle",
+      });
+
+      await acceptThreadSendRequest(harness.deps, {
+        senderUserId: null,
+        payload: { input: textInput("lets ship the native bubbles"), mode: "auto" },
+        thread,
+      });
+
+      agentEnabled = true;
+      await acceptThreadSendRequest(harness.deps, {
+        senderUserId: null,
+        payload: { input: textInput("Can you read Hanks comments?"), mode: "auto" },
+        thread,
+      });
+
+      const events = listEvents(harness.db, { threadId: thread.id });
+      const turnReq = events
+        .filter((e) => e.type === "client/turn/requested")
+        .at(-1);
+      expect(turnReq).toBeDefined();
+      const turnReqData = JSON.parse(turnReq!.data) as {
+        input: Array<{ type: string; text?: string }>;
+        author?: { slug: string; name: string; color: string };
+      };
+      expect(turnReqData.input[0]?.text).toBe("Can you read Hanks comments?");
+      expect(turnReqData.author).toEqual({
+        slug: "gorka",
+        name: "Gorka",
+        color: "#6366f1",
+      });
+
+      const { buildMultiplayerProviderInput } = await import(
+        "../../src/services/threads/thread-send.js"
+      );
+      const providerInput = buildMultiplayerProviderInput(
+        harness.db,
+        thread.id,
+        textInput("Can you read Hanks comments?"),
+        { slug: "gorka", name: "Gorka", color: "#6366f1" },
+      );
+      expect(providerInput[0]?.type).toBe("text");
+      if (providerInput[0]?.type === "text") {
+        expect(providerInput[0].text).toContain(
+          "[Recent messages in this thread while Agent was OFF:]\n- Hank: lets ship the native bubbles",
+        );
+        expect(providerInput[0].text).toContain(
+          "[Current message from Gorka:]\nCan you read Hanks comments?",
+        );
+      }
+    });
+  });
 });
