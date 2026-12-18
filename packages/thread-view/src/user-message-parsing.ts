@@ -519,7 +519,7 @@ export function parseProviderUserMessage(
 export function parseLegacyUserMessage(
   decoded: ThreadEvent,
   meta: EventMeta,
-): EventProjectionAssistantTextMessage | null {
+): EventProjectionAssistantTextMessage | EventProjectionUserMessage | null {
   if (decoded.type !== "system/manager/user_message") {
     return null;
   }
@@ -527,6 +527,32 @@ export function parseLegacyUserMessage(
   const { text } = decoded;
   if (!text) {
     return null;
+  }
+
+  if (decoded.author) {
+    return {
+      kind: "user",
+      id: messageId(decoded.threadId, "user", `chat:${meta.seq}`),
+      threadId: decoded.threadId,
+      sourceEvent: { seq: meta.seq, part: 0 },
+      sourceSeqStart: meta.seq,
+      sourceSeqEnd: meta.seq,
+      createdAt: meta.createdAt,
+      scope: decoded.scope,
+      messageSeq: meta.seq,
+      initiator: "user",
+      senderThreadId: null,
+      systemMessageKind: "unlabeled",
+      systemMessageSubject: null,
+      turnRequest: {
+        isGrouped: false,
+        kind: "message",
+        status: "accepted",
+      },
+      text,
+      mentions: [],
+      author: decoded.author,
+    };
   }
 
   return {

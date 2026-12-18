@@ -707,7 +707,12 @@ export function createMultiplayerPlugin(
 
         return {
           action: "chat_only",
-          text: `[${resolved.member.name}]: ${chatBody}`,
+          text: chatBody,
+          author: {
+            slug: resolved.member.slug,
+            name: resolved.member.name,
+            color: resolved.member.color,
+          },
         } as unknown as { action: "proceed" };
       }
 

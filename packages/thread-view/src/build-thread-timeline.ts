@@ -591,6 +591,7 @@ function convertMessage(
           systemMessageKind: message.systemMessageKind,
           systemMessageSubject: message.systemMessageSubject,
           turnRequest: message.turnRequest,
+          ...(message.author ? { author: message.author } : {}),
         },
       ];
     case "assistant-text":
@@ -973,6 +974,7 @@ function convertSteerMessage(
     systemMessageKind: message.systemMessageKind,
     systemMessageSubject: message.systemMessageSubject,
     turnRequest: message.turnRequest,
+    ...(message.author ? { author: message.author } : {}),
   };
 }
 

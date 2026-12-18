@@ -960,6 +960,7 @@ const ConversationRowContent = memo(function ConversationRowContent({
           timestamp={row.startedAt}
           threadId={row.threadId}
           turnRequest={row.turnRequest}
+          author={row.author}
         />
       </>
     );

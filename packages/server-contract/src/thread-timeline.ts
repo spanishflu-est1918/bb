@@ -129,6 +129,13 @@ export const timelineUserConversationRowSchema =
     systemMessageSubject: systemMessageSubjectSchema.nullable(),
     turnRequest: timelineConversationTurnRequestSchema,
     mentions: z.array(promptTextMentionSchema),
+    author: z
+      .object({
+        name: z.string().min(1),
+        color: z.string().min(1).optional(),
+        slug: z.string().min(1).optional(),
+      })
+      .optional(),
   });
 export type TimelineUserConversationRow = z.infer<
   typeof timelineUserConversationRowSchema

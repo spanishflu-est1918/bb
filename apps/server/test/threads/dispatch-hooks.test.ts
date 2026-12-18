@@ -1906,7 +1906,8 @@ describe("message.dispatch chat_only decision", () => {
             pluginId: "multiplayer",
             handler: (ctx) => ({
               action: "chat_only",
-              text: `[Hank]: ${ctx.input.text}`,
+              text: ctx.input.text,
+              author: { slug: "hank", name: "Hank", color: "#2563eb" },
             }),
           },
         ],
@@ -1939,7 +1940,8 @@ describe("message.dispatch chat_only decision", () => {
       expect(userMessageEvents).toHaveLength(1);
       expect(userMessageEvents[0]?.sequence).toBe(result.messageSequence);
       expect(JSON.parse(userMessageEvents[0]!.data)).toEqual({
-        text: "[Hank]: hey Gorka",
+        text: "hey Gorka",
+        author: { slug: "hank", name: "Hank", color: "#2563eb" },
       });
       expect(notifySpy).toHaveBeenCalledWith(
         thread.id,

@@ -110,6 +110,7 @@ export interface EventProjectionUserMessage extends EventProjectionMessageBase {
   turnRequest: EventProjectionTurnRequest;
   text: string;
   mentions: PromptTextMention[];
+  author?: { name: string; color?: string; slug?: string };
   attachments?: {
     webImages: number;
     localImages: number;

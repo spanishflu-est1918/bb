@@ -104,6 +104,7 @@ interface ConversationMessageContentUserProps extends ConversationMessageContent
   systemMessageSubject: TimelineUserConversationRow["systemMessageSubject"];
   threadId?: string;
   turnRequest: TimelineUserConversationRow["turnRequest"];
+  author?: TimelineUserConversationRow["author"];
 }
 
 type AssistantMessageRowIdentity = Pick<
@@ -151,6 +152,7 @@ interface UserConversationMessageProps {
   timestamp: number;
   threadId?: string;
   turnRequest: TimelineUserConversationRow["turnRequest"];
+  author?: TimelineUserConversationRow["author"];
 }
 
 interface AssistantConversationMessageProps extends AssistantMessageRowIdentity {
@@ -324,6 +326,7 @@ function UserConversationMessage({
   timestamp,
   threadId,
   turnRequest,
+  author,
 }: UserConversationMessageProps) {
   const linkRouting = useMessageLinkRouting(threadId);
   const automationDue =
@@ -399,6 +402,19 @@ function UserConversationMessage({
   return (
     <div className="w-full" data-message-column="">
       <div className="group/message ml-auto flex w-fit max-w-[70%] flex-col items-end">
+        {author ? (
+          <div
+            className="mb-1 flex items-center justify-end gap-1.5 text-xs"
+            data-testid="user-message-author"
+          >
+            <span
+              className="inline-block h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: author.color ?? "#64748b" }}
+              aria-hidden="true"
+            />
+            <span className="font-semibold text-foreground">{author.name}</span>
+          </div>
+        ) : null}
         {requestLabel ? (
           <div className="mb-1 flex items-center justify-end gap-2">
             <TurnRequestLabel
@@ -583,6 +599,7 @@ export function ConversationMessageContent(
         timestamp={props.timestamp}
         threadId={props.threadId}
         turnRequest={props.turnRequest}
+        author={props.author}
       />
     );
   }

@@ -646,7 +646,11 @@ export type MessageDispatchHookDecision =
   | { action: "proceed" }
   | { action: "wait"; reason: string; recheckAt?: number | null }
   | { action: "reject"; message: string }
-  | { action: "chat_only"; text?: string };
+  | {
+      action: "chat_only";
+      text?: string;
+      author?: { name: string; color?: string; slug?: string };
+    };
 
 /**
  * The execution tuple as core resolved it before this hook ran. `model` and

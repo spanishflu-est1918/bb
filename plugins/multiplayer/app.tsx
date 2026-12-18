@@ -751,32 +751,6 @@ function ComposerTypingAndAgentBanner() {
   );
 }
 
-function ComposerTagPromptAction() {
-  const pluginId = experimental_usePluginId();
-  const composer = useComposer();
-  const { member } = useBoundIdentity(pluginId);
-
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        tagDraftWithMember(composer, member);
-        composer.focus();
-      }}
-      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border bg-background px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-      title={`Tag prompt with [${member.name}]:`}
-      aria-label={`Tag prompt as ${member.name}`}
-    >
-      <span
-        className="inline-block h-2 w-2 rounded-full"
-        style={{ backgroundColor: member.color }}
-        aria-hidden="true"
-      />
-      <span>[{member.name}]:</span>
-    </button>
-  );
-}
-
 export default definePluginApp((app) => {
   app.slots.experimental_appOverlay({
     id: "multiplayer-role-style",
@@ -806,34 +780,5 @@ export default definePluginApp((app) => {
         component: ComposerTypingAndAgentBanner,
       },
     ],
-    actions: [
-      {
-        id: "tag-prompt",
-        component: ComposerTagPromptAction,
-      },
-    ],
-    sendMenu: [
-      {
-        id: "send-as-member",
-        label: "Send tagged with my multiplayer identity",
-        description:
-          "Prefixes [Name]: onto the prompt and attaches verified device identity",
-        disabled: (composer) => composer.isEmpty || composer.isSubmittingBlocked,
-        run: async ({ composer }) => {
-          await tagAndSubmitComposer(composer);
-        },
-      },
-    ],
-  });
-
-  app.composer.experimental_registerCommand({
-    id: "send-as-member",
-    title: "Send prompt tagged with my multiplayer identity",
-    scopes: ["thread"],
-    isAvailable: ({ composer }) =>
-      !composer.isEmpty && !composer.isSubmittingBlocked,
-    run: async ({ composer }) => {
-      await tagAndSubmitComposer(composer);
-    },
   });
 });

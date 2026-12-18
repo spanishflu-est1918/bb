@@ -759,7 +759,10 @@ async function runDispatchAttempt(
           threadId: thread.id,
           type: "system/manager/user_message",
           scope: { kind: "thread" },
-          data: { text: outcome.text },
+          data: {
+            text: outcome.text,
+            ...(outcome.author ? { author: outcome.author } : {}),
+          },
         },
         claimed !== null
           ? ({ tx }) => {

@@ -232,10 +232,19 @@ export const systemThreadProvisioningEventDataSchema = z.object({
   entries: z.array(provisioningTranscriptEntrySchema),
 });
 
+export const chatMessageAuthorSchema = z.object({
+  name: z.string().min(1),
+  color: z.string().min(1).optional(),
+  slug: z.string().min(1).optional(),
+});
+
+export type ChatMessageAuthor = z.infer<typeof chatMessageAuthorSchema>;
+
 export const systemLegacyUserMessageEventDataSchema = z.object({
   text: z.string(),
   toolCallId: z.string().optional(),
   turnId: z.string().optional(),
+  author: chatMessageAuthorSchema.optional(),
 });
 
 export const systemProviderTurnWatchdogEventDataSchema = z.object({
