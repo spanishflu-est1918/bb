@@ -82,7 +82,7 @@ const messageDispatchHookDecisionSchema = z.discriminatedUnion("action", [
     ),
   z.object({ action: z.literal("reject"), message: z.string().min(1) }),
   z.object({
-    action: z.literal("chat_only"),
+    action: z.literal("record_only"),
     text: z.string().min(1).optional(),
     author: z
       .object({
@@ -121,7 +121,7 @@ export type MessageDispatchHookPassOutcome =
       additionalWaiters: readonly MessageDispatchWaitDecision[];
     }
   | {
-      kind: "chat_only";
+      kind: "record_only";
       pluginId: string;
       text: string;
       author?: { name: string; color?: string; slug?: string };
@@ -512,9 +512,9 @@ export async function runMessageDispatchHookPass(
       if (decision.action === "reject") {
         throw dispatchRejection(hook.pluginId, decision.message);
       }
-      if (decision.action === "chat_only") {
+      if (decision.action === "record_only") {
         return {
-          kind: "chat_only",
+          kind: "record_only",
           pluginId: hook.pluginId,
           text: decision.text ?? context.input.text,
           ...(decision.author ? { author: decision.author } : {}),

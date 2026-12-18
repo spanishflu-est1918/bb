@@ -530,6 +530,32 @@ export function createMultiplayerPlugin(
       listMembers: () => ({
         members: store.listMembers(),
       }),
+      createInvite: ({ memberSlug, deviceToken, baseUrl }) => {
+        const caller = resolveCallerMember({ deviceToken });
+        if (caller.member.role !== "owner") {
+          throw new experimental_PluginRpcRefusal({
+            code: "forbidden",
+            message: "Only workspace owners can create invite links.",
+          });
+        }
+        const target = store.getMember(memberSlug);
+        if (!target) {
+          throw new experimental_PluginRpcRefusal({
+            code: "not_found",
+            message: `Unknown multiplayer member "${memberSlug}".`,
+          });
+        }
+        const issued = store.createInvite({
+          memberSlug: target.slug,
+          now: now(),
+        });
+        const origin = resolveInviteBaseUrl(baseUrl);
+        return {
+          memberSlug: target.slug,
+          inviteUrl: `${origin}/api/v1/plugins/${bb.pluginId}/http/join?token=${encodeURIComponent(issued.token)}`,
+          expiresAt: issued.expiresAt,
+        };
+      },
       addMember: (input) => addOrUpdateMember(input),
       heartbeat: ({ threadId, deviceToken, memberSlug, state, projectId }) => {
         const { member } = resolveCallerMember({ deviceToken, memberSlug });
@@ -739,7 +765,7 @@ export function createMultiplayerPlugin(
         }
 
         return {
-          action: "chat_only",
+          action: "record_only",
           text: chatBody,
           author: {
             slug: resolved.member.slug,

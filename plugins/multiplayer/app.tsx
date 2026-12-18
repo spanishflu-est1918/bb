@@ -53,39 +53,7 @@ interface ChatSignalPayload {
   message?: ChatMessage;
 }
 
-const MEMBER_COMPOSER_STYLE_ID = "bb-multiplayer-member-composer-css";
-
-const MEMBER_COMPOSER_CSS = `
-/* BB Multiplayer: simplified team composer for role="member" (owners see full controls) */
-html[data-bb-mp-role="member"] [data-promptbox] button[aria-label^="Provider, model"],
-html[data-bb-mp-role="member"] [data-promptbox] button[aria-label="Loading model picker"],
-html[data-bb-mp-role="member"] [data-promptbox] button:has([data-model-loading-placeholder]),
-html[data-bb-mp-role="member"] [data-promptbox] button:has([data-reasoning-loading-placeholder]),
-html[data-bb-mp-role="member"] [data-promptbox] button[aria-label="Send options"],
-html[data-bb-mp-role="member"] [data-app-composer] button[aria-label="Permission mode"],
-html[data-bb-mp-role="member"] [data-promptbox-shell] button[aria-label="Permission mode"],
-html[data-bb-mp-role="member"] [data-new-thread-footer] button[aria-label="Permission mode"],
-html[data-bb-mp-role="member"] [data-follow-up-composer-footer] button[aria-label="Permission mode"] {
-  display: none !important;
-}
-`.trim();
-
 let activeRoleSyncMounts = 0;
-
-function ensureMemberComposerStyleElement(): void {
-  if (typeof document === "undefined" || !document.head) return;
-  let styleEl = document.getElementById(
-    MEMBER_COMPOSER_STYLE_ID,
-  ) as HTMLStyleElement | null;
-  if (!styleEl) {
-    styleEl = document.createElement("style");
-    styleEl.id = MEMBER_COMPOSER_STYLE_ID;
-    styleEl.textContent = MEMBER_COMPOSER_CSS;
-    document.head.appendChild(styleEl);
-  } else if (styleEl.textContent !== MEMBER_COMPOSER_CSS) {
-    styleEl.textContent = MEMBER_COMPOSER_CSS;
-  }
-}
 
 function useSyncMultiplayerRoleStyle(
   role: MemberProfile["role"],
@@ -94,7 +62,6 @@ function useSyncMultiplayerRoleStyle(
   useEffect(() => {
     if (typeof document === "undefined") return;
     activeRoleSyncMounts += 1;
-    ensureMemberComposerStyleElement();
     document.documentElement.dataset.bbMpRole = role;
     document.documentElement.dataset.bbMpSlug = slug;
 
@@ -261,6 +228,119 @@ function ThreadPresenceRowDots({
 }
 
 // --- 2. Thread Header Row: Presence Pills + Agent ON/OFF + Team Chat (Zero Switcher) ---
+
+function OwnerInvitePopover({
+  pluginId: _pluginId,
+  deviceToken,
+}: {
+  pluginId: string;
+  deviceToken: string | null;
+}) {
+  const rpc = useRpc<typeof rpcContract>();
+  const [open, setOpen] = useState(false);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [busySlug, setBusySlug] = useState<string | null>(null);
+
+  const membersQuery = experimental_useRpcQuery({
+    contract: rpcContract,
+    method: "listMembers",
+    input: null,
+  });
+
+  const handleCopyInvite = async (slug: string) => {
+    setBusySlug(slug);
+    try {
+      const origin =
+        typeof window !== "undefined" &&
+        window.location.origin.startsWith("http")
+          ? window.location.origin
+          : undefined;
+      const result = await rpc.call("createInvite", {
+        memberSlug: slug,
+        ...(deviceToken ? { deviceToken } : {}),
+        ...(origin ? { baseUrl: origin } : {}),
+      });
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result.inviteUrl);
+      }
+      setCopiedSlug(slug);
+      setTimeout(() => {
+        setCopiedSlug((prev) => (prev === slug ? null : prev));
+      }, 2200);
+    } catch {
+      // ignore transient errors
+    } finally {
+      setBusySlug(null);
+    }
+  };
+
+  const members = membersQuery.data?.members ?? [];
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+        data-testid="invite-team-button"
+        title="Mint 1-click personal invite links for teammates"
+      >
+        <span>Invite</span>
+      </button>
+
+      {open ? (
+        <div
+          className="absolute right-0 top-7 z-50 w-64 rounded-xl border border-border bg-popover p-2.5 shadow-lg"
+          data-testid="invite-team-popover"
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-foreground">
+              Team Invite Links
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="text-xs text-muted-foreground hover:text-foreground"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="space-y-1.5">
+            {members.map((m) => (
+              <div
+                key={m.slug}
+                className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-2 py-1.5"
+              >
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: m.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-xs font-medium text-foreground">
+                    {m.name}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  disabled={busySlug === m.slug}
+                  onClick={() => void handleCopyInvite(m.slug)}
+                  className="shrink-0 rounded-md border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted disabled:opacity-50"
+                >
+                  {copiedSlug === m.slug
+                    ? "Copied!"
+                    : busySlug === m.slug
+                      ? "..."
+                      : "Copy link"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function MultiplayerPresenceHeaderRow({
   threadId,
@@ -482,7 +562,10 @@ function MultiplayerPresenceHeaderRow({
         })}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="relative flex shrink-0 items-center gap-1.5">
+        {member.role === "owner" ? (
+          <OwnerInvitePopover pluginId={pluginId} deviceToken={deviceToken} />
+        ) : null}
         <button
           type="button"
           role="switch"

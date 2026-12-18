@@ -1896,7 +1896,7 @@ describe("a wait decision's re-ask time", () => {
   });
 });
 
-describe("message.dispatch chat_only decision", () => {
+describe("message.dispatch record_only decision", () => {
   it("appends system/manager/user_message, broadcasts to subscribers, and starts zero turns", async () => {
     await withTestHarness(async (harness) => {
       installHooks({
@@ -1905,7 +1905,7 @@ describe("message.dispatch chat_only decision", () => {
           {
             pluginId: "multiplayer",
             handler: (ctx) => ({
-              action: "chat_only",
+              action: "record_only",
               text: ctx.input.text,
               author: { slug: "hank", name: "Hank", color: "#2563eb" },
             }),
@@ -1954,7 +1954,7 @@ describe("message.dispatch chat_only decision", () => {
     });
   });
 
-  it("injects Agent-OFF chat_only messages into providerInput on the next proceed turn without mutating the visible user bubble", async () => {
+  it("injects Agent-OFF record_only messages into providerInput on the next proceed turn without mutating the visible user bubble", async () => {
     await withTestHarness(async (harness) => {
       let agentEnabled = false;
       installHooks({
@@ -1965,7 +1965,7 @@ describe("message.dispatch chat_only decision", () => {
             handler: (ctx) => {
               if (!agentEnabled) {
                 return {
-                  action: "chat_only",
+                  action: "record_only",
                   text: ctx.input.text,
                   author: { slug: "hank", name: "Hank", color: "#10b981" },
                 };

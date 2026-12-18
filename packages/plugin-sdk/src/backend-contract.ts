@@ -651,7 +651,7 @@ export type MessageDispatchHookDecision =
   | { action: "wait"; reason: string; recheckAt?: number | null }
   | { action: "reject"; message: string }
   | {
-      action: "chat_only";
+      action: "record_only";
       text?: string;
       author?: { name: string; color?: string; slug?: string };
     };

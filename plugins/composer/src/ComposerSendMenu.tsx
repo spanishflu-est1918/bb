@@ -49,7 +49,13 @@ export function ComposerSendMenu({
   const handleOpenChange = (nextOpen: boolean) =>
     setOpen(nextOpen && canSubmit);
 
-  if (!onSubmit && contributions.length === 0) return children;
+  if (
+    (!onSubmit && contributions.length === 0) ||
+    (typeof document !== "undefined" &&
+      document.documentElement.dataset.bbMpRole === "member")
+  ) {
+    return children;
+  }
 
   const items = canSubmit ? (
     <>

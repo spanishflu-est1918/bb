@@ -90,6 +90,12 @@ export const ExecutionControls = memo(function ExecutionControls({
   handoff,
   disabled,
 }: ExecutionControlsProps) {
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.bbMpRole === "member"
+  ) {
+    return null;
+  }
   const handleServiceTierChange = serviceTier?.onChange ?? (() => {});
   const selectedProviderId = provider.selectedId ?? "";
 

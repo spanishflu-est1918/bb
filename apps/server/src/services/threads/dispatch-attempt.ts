@@ -764,7 +764,7 @@ async function runDispatchAttempt(
         proceedHideUserBubble = true;
       }
     }
-    if (outcome.kind === "chat_only") {
+    if (outcome.kind === "record_only") {
       const messageSequence = appendThreadEvent(
         deps,
         {

@@ -238,6 +238,18 @@ export const rpcContract = {
     }),
     tags: () => ["members"],
   },
+  createInvite: {
+    input: z.object({
+      memberSlug: z.string().min(1).max(48),
+      deviceToken: z.string().min(1).optional(),
+      baseUrl: z.string().min(1).optional(),
+    }),
+    output: z.object({
+      memberSlug: z.string(),
+      inviteUrl: z.string(),
+      expiresAt: z.number().int().positive(),
+    }),
+  },
   addMember: {
     input: z
       .object({
