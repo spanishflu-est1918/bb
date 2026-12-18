@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useState } from "react";
 import type {
   PermissionMode,
   ProviderOptionDescriptor,
@@ -90,10 +90,28 @@ export const ExecutionControls = memo(function ExecutionControls({
   handoff,
   disabled,
 }: ExecutionControlsProps) {
-  if (
+  const [isMultiplayerMember, setIsMultiplayerMember] = useState(() =>
     typeof document !== "undefined" &&
-    document.documentElement.dataset.bbMpRole === "member"
-  ) {
+    document.documentElement.dataset.bbMpRole === "member",
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const sync = () => {
+      setIsMultiplayerMember(
+        document.documentElement.dataset.bbMpRole === "member",
+      );
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-bb-mp-role"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  if (isMultiplayerMember) {
     return null;
   }
   const handleServiceTierChange = serviceTier?.onChange ?? (() => {});
