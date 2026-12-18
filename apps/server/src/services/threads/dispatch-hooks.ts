@@ -59,7 +59,11 @@ const chatAuthorSchema = z.object({
 });
 
 const messageDispatchHookDecisionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("proceed"), author: chatAuthorSchema.optional() }),
+  z.object({
+    action: z.literal("proceed"),
+    author: chatAuthorSchema.optional(),
+    hideUserBubble: z.boolean().optional(),
+  }),
   z
     .object({
       action: z.literal("wait"),
@@ -101,6 +105,7 @@ export type MessageDispatchHookPassOutcome =
   | {
       kind: "proceed";
       author?: { name: string; color?: string; slug?: string };
+      hideUserBubble?: boolean;
     }
   | {
       kind: "wait";
@@ -474,6 +479,7 @@ export async function runMessageDispatchHookPass(
     let proceedAuthor:
       | { name: string; color?: string; slug?: string }
       | undefined;
+    let proceedHideUserBubble = false;
 
     for (const hook of hooks) {
       const invocation = await provider.invokeHook(
@@ -514,8 +520,13 @@ export async function runMessageDispatchHookPass(
           ...(decision.author ? { author: decision.author } : {}),
         };
       }
-      if (decision.action === "proceed" && decision.author) {
-        proceedAuthor = decision.author;
+      if (decision.action === "proceed") {
+        if (decision.author) {
+          proceedAuthor = decision.author;
+        }
+        if (decision.hideUserBubble) {
+          proceedHideUserBubble = true;
+        }
       }
       if (decision.action === "wait") {
         waits.push({
@@ -539,6 +550,7 @@ export async function runMessageDispatchHookPass(
       return {
         kind: "proceed",
         ...(proceedAuthor ? { author: proceedAuthor } : {}),
+        ...(proceedHideUserBubble ? { hideUserBubble: true } : {}),
       };
     }
     return {

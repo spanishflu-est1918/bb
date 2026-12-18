@@ -112,6 +112,7 @@ interface SendThreadMessageArgs {
   payload: SendThreadMessagePayload;
   senderUserId: string | null;
   chatAuthor?: { name: string; color?: string; slug?: string };
+  hideUserBubble?: boolean;
   systemNotice?: QueuedMessageSystemNotice;
   thread: Thread;
   trigger: SendThreadMessageTrigger;
@@ -171,6 +172,7 @@ interface AppendAndQueueSendThreadMessageArgs {
   senderThreadId: string | null;
   senderUserId: string | null;
   chatAuthor?: { name: string; color?: string; slug?: string };
+  hideUserBubble?: boolean;
   systemNotice: QueuedMessageSystemNotice | undefined;
   target: TurnRequestTarget;
   thread: Thread;
@@ -431,6 +433,7 @@ export function appendAndQueueSendThreadMessageInTransaction({
   senderThreadId,
   senderUserId,
   chatAuthor,
+  hideUserBubble,
   systemNotice,
   target,
   thread,
@@ -456,6 +459,7 @@ export function appendAndQueueSendThreadMessageInTransaction({
             senderThreadId,
             senderUserId,
             ...(chatAuthor ? { chatAuthor } : {}),
+            ...(hideUserBubble ? { hideUserBubble: true } : {}),
             ...(systemNotice !== undefined
               ? {
                   systemMessageKind: systemNotice.kind,
@@ -527,6 +531,7 @@ export function buildMultiplayerProviderInput(
   threadId: string,
   input: PromptInput[],
   chatAuthor?: { name: string; color?: string; slug?: string },
+  hideUserBubble?: boolean,
 ): PromptInput[] {
   const rows = db.$client
     .prepare(
@@ -555,6 +560,14 @@ export function buildMultiplayerProviderInput(
     } catch {
       continue;
     }
+  }
+
+  if (hideUserBubble) {
+    const wakeBody =
+      offlineLines.length > 0
+        ? `[Recent messages in this thread while Agent was OFF:]\n${offlineLines.join("\n")}\n\nRespond directly to the recent team messages above.`
+        : "Respond directly to the recent team messages above.";
+    return [{ type: "text", text: wakeBody }];
   }
 
   if (offlineLines.length === 0 && !chatAuthor) {
@@ -739,6 +752,7 @@ async function sendThreadMessageWithoutContextClear(
     senderThreadId,
     senderUserId: args.senderUserId,
     ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
+    ...(args.hideUserBubble ? { hideUserBubble: true } : {}),
     ...(args.systemNotice !== undefined
       ? {
           systemMessageKind: args.systemNotice.kind,
@@ -784,6 +798,7 @@ async function sendThreadMessageWithoutContextClear(
     thread.id,
     input,
     args.chatAuthor,
+    args.hideUserBubble,
   );
 
   if (mode === "start") {
@@ -855,6 +870,7 @@ async function sendThreadMessageWithoutContextClear(
       senderThreadId,
       senderUserId: args.senderUserId,
     ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
+    ...(args.hideUserBubble ? { hideUserBubble: true } : {}),
       systemNotice: args.systemNotice,
       target,
       thread,
@@ -942,6 +958,7 @@ async function sendThreadMessageWithoutContextClear(
     senderThreadId,
     senderUserId: args.senderUserId,
     ...(args.chatAuthor ? { chatAuthor: args.chatAuthor } : {}),
+    ...(args.hideUserBubble ? { hideUserBubble: true } : {}),
     systemNotice: args.systemNotice,
     target,
     thread,

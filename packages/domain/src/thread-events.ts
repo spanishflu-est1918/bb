@@ -85,6 +85,7 @@ export const turnRequestEventDataSchema = z.object({
   senderThreadId: z.string().nullable(),
   senderUserId: z.string().nullable().optional(),
   author: chatMessageAuthorSchema.optional(),
+  hideUserBubble: z.boolean().optional(),
   originPluginId: pluginIdSchema.optional(),
   systemMessageKind: systemMessageKindSchema.optional(),
   systemMessageSubject: systemMessageSubjectSchema.nullable().optional(),

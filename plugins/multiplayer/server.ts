@@ -609,7 +609,7 @@ export function createMultiplayerPlugin(
                 input: [
                   {
                     type: "text",
-                    text: "Continue from the team's discussion above.",
+                    text: "__bb_multiplayer_wake__",
                   },
                 ],
               }),
@@ -667,6 +667,12 @@ export function createMultiplayerPlugin(
     // --- Dispatch Hook: Attribution, Project Access, & Agent ON/OFF Gate ---
 
     bb.experimental_hooks.on("message.dispatch", (ctx) => {
+      if (ctx.input.text.trim() === "__bb_multiplayer_wake__") {
+        return {
+          action: "proceed",
+          hideUserBubble: true,
+        } as unknown as { action: "proceed" };
+      }
       if (ctx.initiator !== "user") {
         return { action: "proceed" };
       }

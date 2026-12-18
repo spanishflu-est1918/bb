@@ -316,6 +316,10 @@ function buildClientUserMessage({
     decoded.senderThreadId ??
     (initiator === "agent" ? (agentEnvelope?.senderThreadId ?? null) : null);
 
+  if (decoded.hideUserBubble === true) {
+    return null;
+  }
+
   return {
     kind: "user",
     id: messageId(
@@ -494,6 +498,10 @@ export function parseProviderUserMessage(
   if (text.length === 0) {
     return null;
   }
+  if (decoded.hideUserBubble === true) {
+    return null;
+  }
+
   return {
     kind: "user",
     id: messageId(decoded.threadId, "provider-input", decoded.item.id),

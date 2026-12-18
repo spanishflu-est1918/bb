@@ -92,6 +92,7 @@ interface ClientTurnRequestedEventArgs {
   senderThreadId: string | null;
   senderUserId: string | null;
   chatAuthor?: { name: string; color?: string; slug?: string };
+  hideUserBubble?: boolean;
   source: "spawn" | "tell";
   systemMessageKind?: SystemMessageKind;
   systemMessageSubject?: SystemMessageSubject | null;
@@ -215,6 +216,7 @@ function buildClientTurnRequestedEventData(
     senderThreadId: args.senderThreadId,
     senderUserId: args.senderUserId,
     ...(args.chatAuthor ? { author: args.chatAuthor } : {}),
+    ...(args.hideUserBubble ? { hideUserBubble: true } : {}),
     ...(args.originPluginId !== null
       ? { originPluginId: args.originPluginId }
       : {}),

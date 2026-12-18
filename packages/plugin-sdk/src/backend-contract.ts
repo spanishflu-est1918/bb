@@ -646,6 +646,7 @@ export type MessageDispatchHookDecision =
   | {
       action: "proceed";
       author?: { name: string; color?: string; slug?: string };
+      hideUserBubble?: boolean;
     }
   | { action: "wait"; reason: string; recheckAt?: number | null }
   | { action: "reject"; message: string }
