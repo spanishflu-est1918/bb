@@ -1465,6 +1465,17 @@ function RootComposeSurface({
     onRequestMachineSetup: handleRequestMachineSetup,
   });
 
+  const modelPresets = (
+    <NewThreadModelPresets
+      selectedProviderId={selectedProviderId}
+      selectedModel={selectedModel}
+      reasoningLevel={reasoningLevel}
+      providerOptions={providerOptions}
+      disabled={isSubmitting}
+      onSelect={setProviderModelReasoning}
+    />
+  );
+
   return (
     <>
       <RootComposePanelCommandHandlers
@@ -1497,14 +1508,17 @@ function RootComposeSurface({
                 }
                 isCompactHomeLayout={isCompactViewport}
                 compactScrollContent={
-                  <RootComposeMobileRecents
-                    highlightedThreadId={lastCreatedThreadId}
-                    page={recentsPage}
-                    projectNamesById={mobileRecentProjectNamesById}
-                    providersById={mobileRecentProvidersById}
-                    showCreatingRow={isSubmitting}
-                    threads={mobileRecentThreads}
-                  />
+                  <>
+                    <RootComposeMobileRecents
+                      highlightedThreadId={lastCreatedThreadId}
+                      page={recentsPage}
+                      projectNamesById={mobileRecentProjectNamesById}
+                      providersById={mobileRecentProvidersById}
+                      showCreatingRow={isSubmitting}
+                      threads={mobileRecentThreads}
+                    />
+                    <div className="pb-3">{modelPresets}</div>
+                  </>
                 }
                 isSecondaryPanelOpen={isSecondaryPanelOpen}
                 onToggleSecondaryPanel={handleToggleSecondaryPanel}
@@ -1533,14 +1547,7 @@ function RootComposeSurface({
                 }}
               >
                 {promptBox}
-                <NewThreadModelPresets
-                  selectedProviderId={selectedProviderId}
-                  selectedModel={selectedModel}
-                  reasoningLevel={reasoningLevel}
-                  providerOptions={providerOptions}
-                  disabled={isSubmitting}
-                  onSelect={setProviderModelReasoning}
-                />
+                {isCompactViewport ? null : modelPresets}
               </RootComposeSecondaryContent>
             </AppNavigationSurfaceProvider>
           </UrlOpenRoutingProvider>
